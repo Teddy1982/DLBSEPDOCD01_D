@@ -9,6 +9,9 @@ variables:
     DOCKER_TLS_CERTDIR: ""
     IMAGE_BACKEND: "$CI_REGISTRY_IMAGE/webapp-backend"
     IMAGE_NGINX: "$CI_REGISTRY_IMAGE/webapp-nginx"
+# ------------------
+# LINT
+# ------------------
 
 lint:
     stage: lint
@@ -19,6 +22,10 @@ lint:
     rules:
         - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
+# ------------------
+# UNIT TESTS
+# ------------------
+
 unit_tests:
     stage: test
     image: node:20-alpine
@@ -27,6 +34,10 @@ unit_tests:
         - cd frontend && npm ci && npm test
     rules:
         - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# -------------------
+# E2E TESTS (Cypress)
+# -------------------
 
 e2e_tests:
     stage: e2e
@@ -38,9 +49,108 @@ e2e_tests:
     variables:
         DOCKER_HOST: tcp://docker:2375
         DOCKER_TLS_CERTDIR: ""
+        # Cypress soll im CI die App im dind erreichen:
         CYPRESS_baseUrl: "http://docker:8080"
     before_script:
+        # Docker CLI + Compose in den Cypress-Job-Container
         - apk add --no-cache docker-cli docker-cli-compose curl bash
     script:
+        # 1) App per Compose in dind starten
         - docker compose -f docker-compose.e2e.yml up -d --build
+
+        # 2) Warten bis nginx erreichbar ist
+        - |
+          echo "Warte auf $CYPRESS_baseUrl ..."
+          for i in $(seq 1 40); do
+            if curl -sSf "$CYPRESS_baseUrl" >/dev/null 2>&1; then
+              echo "App erreichbar"
+              break
+            fi
+            echo "Retry $i/40 ..."
+            sleep 2
+          done
         
+        # 3) Cypress Tests laufen lassen
+        - cd tests/e2e
+        - npm ci
+        - npx cypress run
+
+    after_script:
+        # Logs helfen extrem beim Debugging, wenn was fehlschlägt
+        - docker compose -f docker-compose.e2e.yml logs --no-color --tail=200 || true
+        - docker compose -f docker-compose.e2e.yml down -v || true
+
+    artifacts:
+        when: always
+        paths:
+            - tests/e2e/cypress/videos
+            - tests/e2e/cypress/screenshots
+
+        rules:
+            - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+            - if: $CI_COMMIT_BRANCH == "main"
+
+# -----------------------
+# BUILD IMAGES (nur main)
+# -----------------------
+build_backend:
+    stage: build
+    image: docker:24
+    services:
+        - docker:24-dind
+    script:
+        - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+        - docker build -t $IMAGE_BACKEND:$CI_COMMIT_SHA backend
+        - docker push $IMAGE_BACKEND:$CI_COMMIT_SHA
+        - docker tag $IMAGE_BACKEND:$CI_COMMIT_SHA $IMAGE_BACKEND:latest
+        - docker push $IMAGE_BACKEND:latest
+    rules:
+        - if: $CI_COMMIT_BRANCH == "main"
+
+build_nginx:
+    stage: build
+    image: docker:24
+    services:
+        - docker:24-dind
+    script:
+        - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+        # Kontext ist frontend/ (wichtig!)
+        - docker build -f frontend/nginx/Dockerfile -t $IMAGE_NGINX:$CI_COMMIT_SHA frontend
+        - docker push $IMAGE_NGINX:$CI_COMMIT_SHA
+        - docker tag $IMAGE_NGINX:$CI_COMMIT_SHA $IMAGE_NGINX:latest
+        - docker push $IMAGE_NGINX:latest
+    rules:
+        - if: $CI_COMMIT_BRANCH == "main"
+
+# -----------------------
+# DEPLOY (nur main, nach Build)
+# -----------------------
+deploy_production:
+    stage: deploy
+    image: alpine:3.19
+    needs:
+        - build_backend
+        - build_nginx
+    before_script:
+        - apk add --no-cache openssh-client
+        - mkdir -p ~/.ssh
+        - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+        - chmod 600 ~/.ssh/id_rsa
+        - ssh-keyscan "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+    script:
+        ssh $DEPLOY_USER@$DEPLOY_HOST << EOF
+          docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+
+          docker pull $IMAGE_BACKEND:latest
+          docker pull $IMAGE_NGINX:latest
+
+          docker network create webapp_net || true
+
+          docker rm -f webapp-backend || true
+          docker rm -f webapp-nginx || true
+
+          docker run -d --name webapp-backend --network webapp_net -e NODE_ENV=production $IMAGE_BACKEND:latest
+          docker run -d --name webapp-nginx --network webapp_net -p 80:80 $IMAGE_NGINX:latest
+        EOF
+    rules:
+        - if: $CI_COMMIT_BRANCH == 'main'
