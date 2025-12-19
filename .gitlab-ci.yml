@@ -50,7 +50,7 @@ e2e_tests:
         DOCKER_HOST: tcp://docker:2375
         DOCKER_TLS_CERTDIR: ""
         # Cypress soll im CI die App im dind erreichen:
-        CYPRESS_baseUrl: "http://docker:8080"
+        CYPRESS_baseUrl: "http://192.168.178.88:8080"
     before_script:
         # Docker CLI + Compose in den Cypress-Job-Container
         - apk add --no-cache docker-cli docker-cli-compose curl bash
