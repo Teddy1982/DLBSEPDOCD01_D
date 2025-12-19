@@ -49,35 +49,26 @@ e2e_tests:
     variables:
         DOCKER_HOST: tcp://docker:2375
         DOCKER_TLS_CERTDIR: ""
-        # Cypress soll im CI die App im dind erreichen:
-        CYPRESS_baseUrl: "http://docker:8080"
+        COMPOSE_PROJECT_NAME: "webappci"
     before_script:
-        # Docker CLI + Compose in den Cypress-Job-Container
-        - apk add --no-cache docker-cli docker-cli-compose curl bash
+        - apk add --no-cache docker-cli-compose curl
     script:
-        # 1) App per Compose in dind starten
+        - docker version
+        - docker info
         - docker compose -f docker-compose.e2e.yml up -d --build
-
-        # 2) Warten bis nginx erreichbar ist
         - |
-          echo "Warte auf $CYPRESS_baseUrl ..."
           for i in $(seq 1 40); do
-            if curl -sSf "$CYPRESS_baseUrl" >/dev/null 2>&1; then
-              echo "App erreichbar"
-              break
-            fi
-            echo "Retry $i/40 ..."
+            curl -sSf http://docker:8080 >/dev/null 2>&1 && break
             sleep 2
           done
-        
-        # 3) Cypress Tests laufen lassen
-        - cd tests/e2e
-        - npm ci
-        - npx cypress run
-
+        - docker run --rm \
+            --network "${COMPOSE_PROJECT_NAME}_default" \
+            -v "$CI_PROJECT_DIR/tests/e2e:/e2e" \
+            -w /e2e \
+            -e CYPRESS_baseUrl="http://nginx" \
+            cypress/included:13.7.0 \
+            sh -lc "npm ci && npx cypress run"
     after_script:
-        # Logs helfen extrem beim Debugging, wenn was fehlschlägt
-        - docker compose -f docker-compose.e2e.yml logs --no-color --tail=200 || true
         - docker compose -f docker-compose.e2e.yml down -v || true
 
     artifacts:
@@ -85,10 +76,6 @@ e2e_tests:
         paths:
             - tests/e2e/cypress/videos
             - tests/e2e/cypress/screenshots
-
-    rules:
-        - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-        - if: $CI_COMMIT_BRANCH == "main"
 
 # -----------------------
 # BUILD IMAGES (nur main)
