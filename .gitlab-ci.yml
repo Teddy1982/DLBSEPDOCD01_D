@@ -41,7 +41,7 @@ unit_tests:
 
 e2e_tests:
     stage: e2e
-    image: node:20
+    image: docker:24
     services:
         - name: docker:24-dind
           alias: docker
