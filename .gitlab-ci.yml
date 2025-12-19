@@ -53,11 +53,12 @@ e2e_tests:
     before_script:
         - apk add --no-cache docker-cli-compose curl
     script:
-        - echo "DOCKER_HOST=$DOCKER_HOST"
-        - getent hosts docker || true
+        - set -euxo pipefail
         - docker version
         - docker info
         - docker compose -f docker-compose.e2e.yml up -d --build
+        - docker compose -f docker-compose.e2e.yml ps
+        - docker compose -f docker-compose.e2e.yml logs --no-color --tail=200
         - |
           for i in $(seq 1 40); do
             curl -sSf http://docker:8080 >/dev/null 2>&1 && break
