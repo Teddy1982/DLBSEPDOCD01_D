@@ -5,14 +5,14 @@ services:
         build:
             context: ./backend
             dockerfile: Dockerfile
-        container_name: webapp-backend
+        container_name: backend
         networks: [webapp_net]
 
     nginx:
         build:
             context: ./frontend
             dockerfile: nginx/Dockerfile
-        container_name: webapp-nginx
+        container_name: nginx
         ports:
             - "8080:80"
         depends_on: [backend]
