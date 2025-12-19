@@ -1,9 +1,13 @@
 # React
 FROM node:20-alpine AS build
 
+WORKDIR /app
+
+RUN npm cache clean --force
+
 COPY ../package*.json ./
 
-RUN npm ci
+RUN rm -rf node_modules /root/.npm && npm ci
 
 COPY ../ .
 
