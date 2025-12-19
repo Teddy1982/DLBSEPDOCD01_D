@@ -5,6 +5,8 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.json"
+    "dev": "nodemon src/index.json",
+    "lint": "eslint src",
+    "test": "jest"
   }
 }
