@@ -53,6 +53,8 @@ e2e_tests:
     before_script:
         - apk add --no-cache docker-cli-compose curl
     script:
+        - echo "DOCKER_HOST=$DOCKER_HOST"
+        - getent hosts docker || true
         - docker version
         - docker info
         - docker compose -f docker-compose.e2e.yml up -d --build
