@@ -92,6 +92,11 @@ build_backend:
         DOCKER_HOST: tcp://docker:2375
         DOCKER_TLS_CERTDIR: ""
         IMAGE_BACKEND: "$CI_REGISTRY_IMAGE/backend"
+    
+    before_script:
+        - mkdir -p /etc/docker/certs.d/$CI_REGISTRY
+        - cp /certs/ca.crt /etc/docker/certs.d/$CI_REGISTRY/ca.crt
+ 
     script:
         - echo "CI_REGISTRY=$CI_REGISTRY"
         - echo "CI_REGISTRY_IMAGE=$CI_REGISTRY_IMAGE"
@@ -114,6 +119,11 @@ build_nginx:
         DOCKER_HOST: tcp://docker:2375
         DOCKER_TLS_CERTDIR: ""
         IMAGE_NGINX: "$CI_REGISTRY_IMAGE/nginx"
+    
+    before_script:
+        - mkdir -p /etc/docker/certs.d/$CI_REGISTRY
+        - cp /certs/ca.crt /etc/docker/certs.d/$CI_REGISTRY/ca.crt
+ 
     script:
         - echo "CI_REGISTRY=$CI_REGISTRY"
         - echo "CI_REGISTRY_IMAGE=$CI_REGISTRY_IMAGE"
