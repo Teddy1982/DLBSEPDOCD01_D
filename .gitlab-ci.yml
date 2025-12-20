@@ -7,8 +7,8 @@ stages:
 
 variables:
     DOCKER_TLS_CERTDIR: ""
-    IMAGE_BACKEND: "$CI_REGISTRY_IMAGE/webapp-backend"
-    IMAGE_NGINX: "$CI_REGISTRY_IMAGE/webapp-nginx"
+    IMAGE_BACKEND: "$CI_REGISTRY_IMAGE/backend"
+    IMAGE_NGINX: "$CI_REGISTRY_IMAGE/nginx"
 # ------------------
 # LINT
 # ------------------
