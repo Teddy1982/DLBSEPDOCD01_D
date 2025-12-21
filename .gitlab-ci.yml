@@ -152,8 +152,8 @@ deploy_production:
         - cp "$SSH_PRIVATE_KEY" ~/.ssh/id_rsa
         - chmod 600 ~/.ssh/id_rsa
 
-        # - ssh-keygen -lf ~/.ssh/id_rsa
-        - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+        - ssh-keygen -lf ~/.ssh/id_rsa
+        - ssh-keyscan -H 192.168.178.88 >> ~/.ssh/known_hosts
     script:
         - |
           ssh -i ~/.ssh/id_rsa -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" <<EOF
