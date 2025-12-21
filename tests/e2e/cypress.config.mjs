@@ -4,6 +4,7 @@ export default e2eConfig({
   e2e: {
     baseUrl: "http://nginx",
     specPattern: "cypress/e2e/**/*.cy.js",
-    supportFile: false
+    screenshotsFolder: "cypress/screenshots",
+    videosFolder: "cypress/videos",
   },
 });
