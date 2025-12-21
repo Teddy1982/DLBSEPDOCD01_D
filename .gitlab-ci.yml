@@ -156,7 +156,7 @@ deploy_production:
         - ssh-keyscan -H "$DEPLOY_HOST" >> /root/.ssh/known_hosts
     script:
         - |
-          ssh -i ~/.ssh/id_rsa -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" <<EOF
+          ssh -i /root/.ssh/id_rsa -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" <<EOF
           docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
           docker pull "$IMAGE_BACKEND:latest"
           docker pull "$IMAGE_NGINX:latest"
