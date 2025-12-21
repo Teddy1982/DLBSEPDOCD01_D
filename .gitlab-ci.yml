@@ -64,8 +64,7 @@ e2e_tests:
             fi
             sleep 2
           done
-        # - docker run --rm --network "${COMPOSE_PROJECT_NAME}_webapp_net" -v "$CI_PROJECT_DIR/tests/e2e:/e2e" -w /e2e -e CYPRESS_baseUrl="http://nginx" cypress/included:13.7.0 sh -lc "npm ci && npx cypress run"
-        - docker run --rm --network "${COMPOSE_PROJECT_NAME}_webapp_net" curlimages/curl:8.5.0 sh -lc "curl -I http://nginx && curl -s http://nginx | head"
+        - docker run --rm --network "${COMPOSE_PROJECT_NAME}_webapp_net" -v "$CI_PROJECT_DIR/tests/e2e:/e2e" -w /e2e -e CYPRESS_baseUrl="http://nginx" --entrypoint sh cypress/included:13.7.0 -lc "npm ci && npx cypress run"
     after_script:
         - docker compose -f docker-compose.e2e.yml down -v || true
 
