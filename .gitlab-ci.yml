@@ -83,15 +83,42 @@ perf_tests:
     stage: performance
     image: maven:3.9-eclipse-temurin-21
 
+    services:
+        - name: docker:24-dind
+          alias: docker
+          command: ["--tls=false"]
+
     variables:
+        DOCKER_HOST: tcp://docker:2375
+        DOCKER_TLS_CERTDIR: ""
+        COMPOSE_PROJECT_NAME: "webappci"
         GATLING_BASE_URL: "http://docker:8080"
 
+    before_script:
+        - apk add --no-cache docker-cli-compose curl
+
     script:
+        # 1) App starten (eigenständig, Job ist isoliert!)
+        - docker compose -f docker-compose.e2e.yml up -d --build
+
+        # 2) Warten bis App erreichbar ist
+        - |
+          echo "Warte auf $GATLING_BASE_URL ..."
+          for i in $(seq 1 40); do
+            if curl -sSf "$GATLING_BASE_URL" >/dev/null 2>&1; then
+              echo "App erreichbar"
+              break
+            fi
+            sleep 2
+          done
+
         - cd tests/perf
-        - mvn -q test-compile
-          find target -path "*test-classes*" -name "BasicSimulation*.class" -print
         - echo "BASE=$GATLING_BASE_URL"
-        - mvn gatling:test
+        - mvn -e gatling:test
+
+    after_script:
+        - docker compose -f docker-compose.e2e.yml down -v || true    
+    
     artifacts:
         when: always
         paths:
