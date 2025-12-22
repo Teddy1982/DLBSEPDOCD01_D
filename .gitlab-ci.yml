@@ -110,14 +110,8 @@ perf_tests:
         sleep 2
       done
 
-    - docker run --rm \
-        --network "${COMPOSE_PROJECT_NAME}_webapp_net" \
-        -v "$CI_PROJECT_DIR/tests/perf:/work" \
-        -w /work \
-        -e GATLING_BASE_URL="http://nginx" \
-        maven:3.9-eclipse-temurin-21 \
-        mvn -e gatling:test
-
+    - docker run --rm --network "${COMPOSE_PROJECT_NAME}_webapp_net" -v "$CI_PROJECT_DIR/tests/perf:/work" -w /work -e GATLING_BASE_URL="http://nginx" maven:3.9-eclipse-temurin-21 mvn -e gatling:test
+  
   after_script:
     - docker compose -f docker-compose.e2e.yml down -v || true
 
