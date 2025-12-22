@@ -104,7 +104,7 @@ perf_tests:
             sleep 2
           done
         
-        - docker run --rm --network "${COMPOSE_PROJECT_NAME}_webapp_net" -v "$CI_PROJECT_DIR/tests/perf:/gatling" -w /gatling -e GATLING_BASE_URL="http:nginx" denvazh/gatling:3.10.5 -s simulations.BasicSimulation
+        - docker run --rm --network "${COMPOSE_PROJECT_NAME}_webapp_net" -v "$CI_PROJECT_DIR/tests/perf:/gatling" -w /gatling -e GATLING_BASE_URL="http:nginx" denvazh/gatling:3.2.1 -s simulations.BasicSimulation
     
     after_script:
         - docker compose -f docker-compose.e2e.yml down -v || true
