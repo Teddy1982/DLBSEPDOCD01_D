@@ -81,38 +81,15 @@ e2e_tests:
 
 perf_tests:
     stage: performance
-    image: docker:24
-    services:
-        - name: docker:24-dind
-          alias: docker
-          command: ["--tls=false"]
-    variables:
-        DOCKER_HOST: tcp://docker:2375
-        DOCKER_TLS_CERTDIR: ""
-        COMPOSE_PROJECT_NAME: "webappci"
-    before_script:
-        - apk add --no-cache docker-cli-compose curl
-    script:
-        - docker compose -f docker-compose.e2e.yml up -d --build
-        - |
-          echo "Warte auf http://docker:8080 ..."
-          for i in $(seq 1 40); do
-            if curl -sSf http://docker:8080 >/dev/null 2>&1; then
-              echo "App erreichbar"
-              break;
-            fi
-            sleep 2
-          done
-        
-        - docker run --rm --network "${COMPOSE_PROJECT_NAME}_webapp_net" -v "$CI_PROJECT_DIR/tests/perf:/gatling" -w /gatling -e GATLING_BASE_URL="http:nginx" denvazh/gatling:3.2.1 -s simulations.BasicSimulation
-    
-    after_script:
-        - docker compose -f docker-compose.e2e.yml down -v || true
+    image: maven:3.9-eclipse-temurin-21
 
+    script:
+        - cd tests/perf
+        - GATLING_BASE_URL="http://nginx" mvn -q test
     artifacts:
         when: always
         paths:
-            - tests/perf/results
+            - tests/perf/target/gatling
     
     rules:
         - if: $CI_COMMIT_BRANCH == "main"
