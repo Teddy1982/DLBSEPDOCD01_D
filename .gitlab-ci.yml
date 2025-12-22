@@ -80,55 +80,56 @@ e2e_tests:
 # -----------------
 
 perf_tests:
-    stage: performance
-    image: maven:3.9-eclipse-temurin-21
+  stage: performance
+  image: docker:24
+  services:
+    - name: docker:24-dind
+      alias: docker
+      command: ["--tls=false"]
 
-    services:
-        - name: docker:24-dind
-          alias: docker
-          command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    COMPOSE_PROJECT_NAME: "webappci"
 
-    variables:
-        DOCKER_HOST: tcp://docker:2375
-        DOCKER_TLS_CERTDIR: ""
-        COMPOSE_PROJECT_NAME: "webappci"
-        GATLING_BASE_URL: "http://docker:8080"
+  before_script:
+    - apk add --no-cache docker-cli-compose curl
 
-    before_script:
-        - apt-get update
-        - apt-get install -y curl docker.io docker-compose-plugin
+  script:
+    # 1) App starten
+    - docker compose -f docker-compose.e2e.yml up -d --build
 
-    script:
-        # 1) App starten (eigenständig, Job ist isoliert!)
-        - docker compose -f docker-compose.e2e.yml up -d --build
+    # 2) Warten bis erreichbar (wie bei dir)
+    - |
+      echo "Warte auf http://docker:8080 ..."
+      for i in $(seq 1 40); do
+        if curl -sSf http://docker:8080 >/dev/null 2>&1; then
+          echo "App erreichbar"
+          break
+        fi
+        sleep 2
+      done
 
-        # 2) Warten bis App erreichbar ist
-        - |
-          echo "Warte auf $GATLING_BASE_URL ..."
-          for i in $(seq 1 40); do
-            if curl -sSf "$GATLING_BASE_URL" >/dev/null 2>&1; then
-              echo "App erreichbar"
-              break
-            fi
-            sleep 2
-          done
+    - docker run --rm \
+        --network "${COMPOSE_PROJECT_NAME}_webapp_net" \
+        -v "$CI_PROJECT_DIR/tests/perf:/work" \
+        -w /work \
+        -e GATLING_BASE_URL="http://nginx" \
+        maven:3.9-eclipse-temurin-21 \
+        mvn -e gatling:test
 
-        - cd tests/perf
-        - echo "BASE=$GATLING_BASE_URL"
-        - mvn -e gatling:test
+  after_script:
+    - docker compose -f docker-compose.e2e.yml down -v || true
 
-    after_script:
-        - docker compose -f docker-compose.e2e.yml down -v || true    
-    
-    artifacts:
-        when: always
-        paths:
-            - tests/perf/target/gatling
-    
-    rules:
-        - if: $CI_COMMIT_BRANCH == "main"
-          when: manual
-          
+  artifacts:
+    when: always
+    paths:
+      - tests/perf/target/gatling
+
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+
 # -----------------------
 # BUILD IMAGES (nur main)
 # -----------------------
