@@ -85,7 +85,8 @@ perf_tests:
 
     script:
         - cd tests/perf
-        - GATLING_BASE_URL="http://nginx" mvn gatling:test
+        - echo "BASE=$GATLING_BASE_URL"
+        - mvn -e gatling:test
     artifacts:
         when: always
         paths:
