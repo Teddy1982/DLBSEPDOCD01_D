@@ -96,7 +96,7 @@ perf_tests:
 
     before_script:
         - apt-get update
-        - apt-get install -y curl docker.io docker-compose
+        - apt-get install -y curl docker.io docker-cli-compose
 
     script:
         # 1) App starten (eigenständig, Job ist isoliert!)
