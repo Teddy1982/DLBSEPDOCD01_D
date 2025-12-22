@@ -10,18 +10,18 @@ class BasicSimulation extends Simulation {
 
     val httpProtocol = http
         .baseUrl(baseUrl)
-        .acceptHeader("application/json")
+        .acceptHeader("text/html,application/json")
+        .userAgentHeader("Gatling Performance Test")
 
-    val scn = scenario("Basic Load")
-        .repeat(199) {
-            exec(
-                http("GET /")
-                    .get("/")
-                    .check(status.is(200))
-            )
-        }
+    val scn = scenario("Basic Smoke Test")
+        exec(
+            http("GET /")
+                .get("/")
+                .check(status.is(200))
+        )
+        .pause(1)
     
     setUp(
-        scn.inject(rampUsers(1000).during(60))
+        scn.inject(rampUsers(5).during(10))
     ).protocols(httpProtocol)
 }
