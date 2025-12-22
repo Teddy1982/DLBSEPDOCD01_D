@@ -83,10 +83,15 @@ perf_tests:
     stage: performance
     image: maven:3.9-eclipse-temurin-21
 
+    variables:
+        GATLING_BASE_URL: "http://docker:8080"
+
     script:
         - cd tests/perf
+        - mvn -q test-compile
+          find target -path "*test-classes*" -name "BasicSimulation*.class" -print
         - echo "BASE=$GATLING_BASE_URL"
-        - mvn -e gatling:test
+        - mvn gatling:test
     artifacts:
         when: always
         paths:
