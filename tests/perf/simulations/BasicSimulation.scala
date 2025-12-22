@@ -3,8 +3,10 @@ import io.gatling.http.Predef._
 
 class BasicSimulation extends Simulation {
 
+    val baseUrl = sys.env.getOrElse("GATLING_BASE_URL", "http://localhost:8080")
+
     val httpProtocol = http
-        .baseUrl("http://nginx")
+        .baseUrl(baseUrl)
         .acceptHeader("application/json")
 
     val scn = scenario("Basic Load")
