@@ -1,7 +1,0 @@
-name := "webapp-load-tests"
-version := "0.1"
-scalaVersion := "2.13.14"
-
-libraryDependencies += "io.gatling" % "gatling-test-framework" % "3.10.0" % Test
-libraryDependencies += "io.gatling.highcharts" % "gatling-charts-highcharts" % "3.10.0" % Test
-
