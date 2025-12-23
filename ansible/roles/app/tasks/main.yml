@@ -19,10 +19,20 @@
       IMAGE_NGINX={{ image_nginx }}
       IMAGE_TAG={{ image_tag | default('latest') }}
 
-- name: Docker login to GitLab registry
-  command: >
-    docker login -u {{ ci_registry_user }} -p {{ ci_registry_password }} {{ ci_registry }}
+- name: Docker login to GitLab registry (password-stdin)
+  ansible.builtin.shell: |
+    set -o pipefail
+    echo "{{ ci_registry_password }}" | docker login "{{ ci_registry }}" -u "{{ ci_registry_user }}" --password-stdin
+  register: docker_login
+  changed_when: "'Login Succeeded' in docker_login.stdout"
   no_log: true
+
+- name: Show docker login status (safe)
+  ansible.builtin.debug:
+    msg:
+      - "docker login rc={{ docker_login.rc }}"
+      - "docker login stderr={{ docker_login.stderr | default('') }}"
+  when: docker_login.rc != 0
 
 - name: Pull latest images
   command: docker-compose pull
