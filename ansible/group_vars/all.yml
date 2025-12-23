@@ -2,7 +2,7 @@
 # Allgemeine Deploy-Infos
 # =========================
 
-environment: production
+deploy_env: production
 
 # Basis-Verzeichnisse auf dem Zielhost
 base_dir: /opt
