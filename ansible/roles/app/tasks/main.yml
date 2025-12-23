@@ -25,11 +25,11 @@
   no_log: true
 
 - name: Pull latest images
-  command: docker compose pull
+  command: docker-compose pull
   args:
     chdir: /opt/webapp
 
 - name: Start app stack
-  command: docker compose up -d
+  command: docker-compose up -d
   args:
     chdir: /opt/webapp
