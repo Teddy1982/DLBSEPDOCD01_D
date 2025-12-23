@@ -11,6 +11,25 @@
   register: ca_update
   changed_when: "'added' in ca_update.stdout"
 
+- name: Create Docker cert dir for GitLab registry
+  become: true
+  ansible.builtin.file:
+    path: "/etc/docker/certs.d/{{ ci_registry }}"
+    state: directory
+    mode: "0755"
+
+- name: Install GitLab registry CA for Docker
+  become: true
+  ansible.builtin.copy:
+    src: gitlab-ca.crt
+    dest: "/etc/docker/certs.d/{{ ci_registry }}/ca.crt"
+    mode: "0644"
+
+- name: Restart Docker to apply registry CA
+  become: true
+  ansible.builtin.service:
+    name: docker
+    state: restarted
 
 
 - name: Install Docker + Compose (Debian)
