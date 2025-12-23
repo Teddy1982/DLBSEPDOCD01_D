@@ -1,0 +1,24 @@
+services:
+  backend:
+    image: ${IMAGE_BACKEND}:${IMAGE_TAG}
+    container_name: backend
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    networks:
+      - webapp_net
+
+  nginx:
+    image: ${IMAGE_NGINX}:${IMAGE_TAG}
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    networks:
+      - webapp_net
+    depends_on:
+      - backend
+
+networks:
+  webapp_net:
+    name: webapp_net
