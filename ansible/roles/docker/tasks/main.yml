@@ -1,3 +1,18 @@
+- name: Install GitLab CA into system trust store
+  become: true
+  ansible.builtin.copy:
+    src: gitlab-ca.crt
+    dest: /usr/local/share/ca-certificates/gitlab-ca.crt
+    mode: "0644"
+
+- name: Update system CA certificates
+  become: true
+  ansible.builtin.command: update-ca-certificates
+  register: ca_update
+  changed_when: "'added' in ca_update.stdout"
+
+
+
 - name: Install Docker + Compose (Debian)
   ansible.builtin.apt:
     name:
