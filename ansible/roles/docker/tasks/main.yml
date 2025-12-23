@@ -1,43 +1,28 @@
-- name: Install prerequisites
-  apt:
+- name: Install Docker + Compose (Debian)
+  ansible.builtin.apt:
     name:
+      - docker.io
+      - docker-compose-v2
       - ca-certificates
       - curl
-      - gnupg
-    update_cache: true
-
-- name: Add Docker GPG key
-  apt_key:
-    url: https://download.docker.com/linux/ubuntu/gpg
     state: present
-  when: ansible_distribution == "Ubuntu"
-
-- name: Add Docker repo (Ubuntu)
-  apt_repository:
-    repo: "deb [arch={{ ansible_architecture }}] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
-    state: present
-  when: ansible_distribution == "Ubuntu"
-
-- name: Install Docker Engine + compose plugin
-  apt:
-    name:
-      - docker-ce
-      - docker-ce-cli
-      - containerd.io
-      - docker-buildx-plugin
-      - docker-compose-plugin
     update_cache: true
+  when: ansible_distribution == "Debian"
 
-- name: Ensure Docker service is running
-  service:
+- name: Ensure Docker service is enabled and running
+  ansible.builtin.service:
     name: docker
     state: started
     enabled: true
+  when: ansible_distribution == "Debian"
 
-- name: Add demonstrate user to docker group (optional)
-  user:
+- name: Add deploy user(s) to docker group (optional)
+  ansible.builtin.user:
     name: "{{ item }}"
     groups: docker
     append: true
   loop: "{{ docker_users | default([]) }}"
-  when: docker_users is defined and docker_users | length > 0
+  when:
+    - ansible_distribution == "Debian"
+    - docker_users is defined
+    - docker_users | length > 0
