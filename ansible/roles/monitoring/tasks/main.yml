@@ -11,6 +11,7 @@
     mode: "0644"
 
 - name: Start monitoring stack
+  become: true
   command: docker-compose up -d
   args:
     chdir: /opt/monitoring
