@@ -201,21 +201,10 @@ deploy_production:
 
   script:
     - cd ansible
+    - chmod -R o-w ansible
     - ansible-galaxy collection install community.docker
     - |
-      ansible-playbook -i inventory/hosts.yml site.yml \
-        -u "$DEPLOY_USER" \
-        --extra-vars "
-          deploy_host=$DEPLOY_HOST
-          ansible_password=$DEPLOY_PASSWORD
-          ansible_become_password=${BECOME_PASSWORD:-$DEPLOY_PASSWORD}
-          ci_registry=$CI_REGISTRY
-          ci_registry_user=$CI_REGISTRY_USER
-          ci_registry_password=$CI_REGISTRY_PASSWORD
-          image_backend=$CI_REGISTRY_IMAGE/backend
-          image_nginx=$CI_REGISTRY_IMAGE/nginx
-          image_tag=latest
-        "
+      ansible-playbook -i inventory/hosts.yml site.yml -u "$DEPLOY_USER" --extra-vars "deploy_host=$DEPLOY_HOST ansible_password=$DEPLOY_PASSWORD ansible_become_password=${BECOME_PASSWORD:-$DEPLOY_PASSWORD} ci_registry=$CI_REGISTRY ci_registry_user=$CI_REGISTRY_USER ci_registry_password=$CI_REGISTRY_PASSWORD image_backend=$CI_REGISTRY_IMAGE/backend image_nginx=$CI_REGISTRY_IMAGE/nginx image_tag=latest"
 
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
