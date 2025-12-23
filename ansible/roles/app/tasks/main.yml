@@ -35,11 +35,13 @@
   when: docker_login.rc != 0
 
 - name: Pull latest images
+  become: true
   command: docker-compose pull
   args:
     chdir: /opt/webapp
 
 - name: Start app stack
+  become: true
   command: docker-compose up -d
   args:
     chdir: /opt/webapp
