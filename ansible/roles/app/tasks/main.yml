@@ -1,0 +1,35 @@
+- name: Create app directory
+  file:
+    path: /opt/webapp
+    state: directory
+    mode: "0755"
+
+- name: Upload app compose file
+  copy:
+    src: docker-compose.app.yml
+    dest: /opt/webapp/docker-compose.yml
+    mode: "0644"
+
+- name: Write env file for compose (registry images)
+  copy:
+    dest: /opt/webapp/.env
+    mode: "0600"
+    content: |
+      IMAGE_BACKEND={{ image_backend }}
+      IMAGE_NGINX={{ image_nginx }}
+      IMAGE_TAG={{ image_tag | default('latest') }}
+
+- name: Docker login to GitLab registry
+  command: >
+    docker login -u {{ ci_registry_user }} -p {{ ci_registry_password }} {{ ci_registry }}
+  no_log: true
+
+- name: Pull latest images
+  command: docker compose pull
+  args:
+    chdir: /opt/webapp
+
+- name: Start app stack
+  command: docker compose up -d
+  args:
+    chdir: /opt/webapp
