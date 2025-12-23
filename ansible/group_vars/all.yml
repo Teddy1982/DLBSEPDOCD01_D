@@ -1,0 +1,61 @@
+# =========================
+# Allgemeine Deploy-Infos
+# =========================
+
+environment: production
+
+# Basis-Verzeichnisse auf dem Zielhost
+base_dir: /opt
+app_dir: "{{ base_dir }}/webapp"
+monitoring_dir: "{{ base_dir }}/monitoring"
+
+# =========================
+# Docker / Compose
+# =========================
+
+docker_compose_cmd: docker compose
+docker_restart_policy: unless-stopped
+
+docker_users:
+  - "{{ ansible_user }}"
+
+# =========================
+# Applikation
+# =========================
+
+# Default Image-Tag (kann in CI überschrieben werden)
+image_tag: latest
+
+# Ports
+app_http_port: 80
+
+# Container-Namen
+backend_container_name: backend
+nginx_container_name: nginx
+
+# Docker-Network
+app_network_name: webapp_net
+
+# =========================
+# Monitoring (Prometheus / Grafana)
+# =========================
+
+monitoring_enabled: true
+
+prometheus:
+  image: prom/prometheus:latest
+  port: 9090
+  container_name: prometheus
+  data_dir: prometheus_data
+
+grafana:
+  image: grafana/grafana:latest
+  port: 3000
+  container_name: grafana
+  data_dir: grafana_data
+
+# =========================
+# Ansible Verhalten
+# =========================
+
+ansible_become: true
