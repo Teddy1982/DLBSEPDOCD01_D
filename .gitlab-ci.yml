@@ -132,8 +132,7 @@ build_backend:
     services:
         - name: docker:24-dind
           alias: docker
-          command: ["--tls=false"]
-          #, "--insecure-registry=192.168.178.87:5050"]
+          command: ["--tls=false", "--insecure-registry=192.168.178.87:5050"]
     variables:
         DOCKER_HOST: tcp://docker:2375
         DOCKER_TLS_CERTDIR: ""
@@ -160,8 +159,7 @@ build_nginx:
     services:
         - name: docker:24-dind
           alias: docker
-          command: ["--tls=false"]
-          #, "--insecure-registry=192.168.178.87:5050"]
+          command: ["--tls=false", "--insecure-registry=192.168.178.87:5050"]
     variables:
         DOCKER_HOST: tcp://docker:2375
         DOCKER_TLS_CERTDIR: ""
@@ -175,7 +173,6 @@ build_nginx:
         - echo "CI_REGISTRY=$CI_REGISTRY"
         - echo "CI_REGISTRY_IMAGE=$CI_REGISTRY_IMAGE"
         - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-        # Kontext ist frontend/ (wichtig!)
         - docker build --progress=plain -f frontend/nginx/Dockerfile -t "$IMAGE_NGINX:$CI_COMMIT_SHA" frontend
         - docker push "$IMAGE_NGINX:$CI_COMMIT_SHA"
         - docker tag "$IMAGE_NGINX:$CI_COMMIT_SHA" "$IMAGE_NGINX:latest"
