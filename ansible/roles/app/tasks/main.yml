@@ -1,41 +1,51 @@
 - name: Create app directory
-  file:
-    path: /opt/webapp
+  become: true
+  ansible.builtin.file:
+    path: "{{ app_dir | default('/opt/webapp') }}"
     state: directory
     mode: "0755"
 
 - name: Upload app compose file
-  copy:
+  become: true
+  ansible.builtin.copy:
     src: docker-compose.app.yml
-    dest: /opt/webapp/docker-compose.yml
+    dest: "{{ app_dir | default('/opt/webapp') }}/docker-compose.yml"
     mode: "0644"
+  register: app_compose_file
 
 - name: Write env file for compose (registry images)
-  copy:
-    dest: /opt/webapp/.env
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ app_dir | default('/opt/webapp') }}/.env"
     mode: "0600"
     content: |
       IMAGE_BACKEND={{ image_backend }}
       IMAGE_NGINX={{ image_nginx }}
       IMAGE_TAG={{ image_tag | default('latest') }}
+  register: app_env_file
 
-- name: Docker login to GitLab registry
+- name: Docker login to GitLab registry (password-stdin)
   become: true
   ansible.builtin.shell: |
     set -o pipefail
     echo "{{ ci_registry_password }}" | docker login "{{ ci_registry }}" -u "{{ ci_registry_user }}" --password-stdin
-  register: docker_login
-  changed_when: false
   no_log: true
 
-- name: Pull latest images
+- name: Pull app images
   become: true
-  command: docker-compose pull
+  ansible.builtin.command: docker-compose pull
   args:
-    chdir: /opt/webapp
+    chdir: "{{ app_dir | default('/opt/webapp') }}"
+  register: app_pull
+  changed_when: >
+    ('Downloaded newer image' in app_pull.stdout) or
+    ('Pulling ' in app_pull.stdout) or
+    ('Image is up to date' not in app_pull.stdout)
+  failed_when: app_pull.rc != 0
 
-- name: Start app stack
+- name: Start/Update app only if needed
   become: true
-  command: docker-compose up -d
+  ansible.builtin.command: docker-compose up -d
   args:
-    chdir: /opt/webapp
+    chdir: "{{ app_dir | default('/opt/webapp') }}"
+  when: app_compose_file.changed or app_env_file.changed or app_pull.changed
