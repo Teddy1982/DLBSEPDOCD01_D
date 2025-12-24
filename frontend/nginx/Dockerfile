@@ -16,7 +16,6 @@ RUN npm run build
 # Nginx
 FROM nginx:1.27-alpine
 
-# Alte Default-Config entfernen
 RUN rm -f /etc/nginx/conf.d/default.conf
 
 # Eigene nginx-Konfiguration
