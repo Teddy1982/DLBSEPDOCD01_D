@@ -7,7 +7,7 @@ RUN npm cache clean --force
 
 COPY ../package*.json ./
 
-RUN rm -rf node_modules /root/.npm && npm ci
+RUN npm ci
 
 COPY ../ .
 
