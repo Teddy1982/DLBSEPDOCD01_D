@@ -1,17 +1,33 @@
 - name: Create monitoring directory
-  file:
-    path: /opt/monitoring
+  become: true
+  ansible.builtin.file:
+    path: "{{ monitoring_dir | default('/opt/monitoring') }}"
     state: directory
     mode: "0755"
 
 - name: Upload monitoring compose file
-  copy:
-    src: docker-compose.monitoring.yml
-    dest: /opt/monitoring/docker-compose.yml
-    mode: "0644"
-
-- name: Start monitoring stack
   become: true
-  command: docker-compose up -d
+  ansible.builtin.copy:
+    src: docker-compose.monitoring.yml
+    dest: "{{ monitoring_dir | default('/opt/monitoring') }}/docker-compose.yml"
+    mode: "0644"
+  register: monitoring_compose_file
+
+- name: Pull monitoring images
+  become: true
+  ansible.builtin.command: docker-compose pull
   args:
-    chdir: /opt/monitoring
+    chdir: "{{ monitoring_dir | default('/opt/monitoring') }}"
+  register: monitoring_pull
+  changed_when: >
+    ('Downloaded newer image' in monitoring_pull.stdout) or
+    ('Pulling ' in monitoring_pull.stdout) or
+    ('Image is up to date' not in monitoring_pull.stdout)
+  failed_when: monitoring_pull.rc != 0
+
+- name: Start/Update monitoring stack only if needed
+  become: true
+  ansible.builtin.command: docker-compose up -d
+  args:
+    chdir: "{{ monitoring_dir | default('/opt/monitoring') }}"
+  when: monitoring_compose_file.changed or monitoring_pull.changed
